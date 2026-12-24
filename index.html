@@ -24,7 +24,7 @@ main{min-width:0;flex:1}.topbar{height:62px;background:var(--paper);border-botto
 <aside class="sidebar" id="sidebar"><div class="brand">問題メイカー<small>STUDY WORKSPACE</small></div><nav class="nav">
 <div class="navlabel">教材</div><button data-page="library" class="active">▦　教材一覧</button><button data-page="newset">＋　セットを作成</button><button data-page="templates">▤　テンプレート</button>
 <div class="navlabel">学習</div><button data-page="study">▷　学習する</button><button data-page="records">◷　学習記録</button>
-<div class="navlabel">管理</div><button data-page="transfer">⇄　インポート・共有</button><button data-page="trash">♲　ゴミ箱</button><button data-page="settings">⚙　設定・バックアップ</button></nav><div class="sidebottom"><button class="manual-link" data-page="manual">📖　説明書</button><div class="side-note">データはこのブラウザ内に保存されます。<br>定期的にJSONバックアップを保存してください。</div></div></aside>
+<div class="navlabel">管理</div><button data-page="transfer">⇄　インポート・共有</button><button data-page="trash">♲　ゴミ箱</button><button data-page="settings">⚙　外観設定・バックアップ</button></nav><div class="sidebottom"><button class="manual-link" data-page="manual">📖　説明書</button><div class="side-note">データはこのブラウザ内に保存されます。<br>定期的にJSONバックアップを保存してください。</div></div></aside>
 <main><header class="topbar"><div class="row"><button class="btn hamb" onclick="toggleSidebar()">☰</button><span id="crumb" class="muted">教材一覧</span></div><div class="row"><span class="tiny muted" id="saveLabel">自動保存</span></div></header><div class="wrap" id="view"></div></main>
 </div>
 <div class="modalbg" id="modalbg"><div class="modal" id="modal"></div></div><div class="toast" id="toast"></div>
@@ -54,7 +54,7 @@ function persist(){if(!dbReady){try{localStorage.setItem('mm_fallback',JSON.stri
 function go(p){currentPage=p;$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===p));$('#sidebar').classList.remove('open');render()}
 $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function head(code,title,sub,actions=''){return `<div class="pagehead"><div><div class="eyebrow">${code}</div><div class="title">${title}</div><div class="subtitle">${sub}</div></div>${actions}</div>`}
-function render(){let v=$('#view');let names={library:'教材一覧',newset:'セットを作成',templates:'テンプレート',study:'学習する',records:'学習記録',transfer:'インポート・共有',trash:'ゴミ箱',settings:'設定・バックアップ',manual:'説明書'};$('#crumb').textContent=names[currentPage]||'学習';if(currentPage==='library')v.innerHTML=libraryPage();if(currentPage==='newset')v.innerHTML=newSetPage();if(currentPage==='templates')v.innerHTML=templatesPage();if(currentPage==='study')v.innerHTML=studyPage();if(currentPage==='records')v.innerHTML=recordsPage();if(currentPage==='transfer')v.innerHTML=transferPage();if(currentPage==='trash')v.innerHTML=trashPage();if(currentPage==='settings')v.innerHTML=settingsPage();if(currentPage==='manual')v.innerHTML=manualPage();if(currentPage==='activeStudy')renderStudyQuestion()}
+function render(){let v=$('#view');let names={library:'教材一覧',newset:'セットを作成',templates:'テンプレート',study:'学習する',records:'学習記録',transfer:'インポート・共有',trash:'ゴミ箱',settings:'外観設定・バックアップ',manual:'説明書'};$('#crumb').textContent=names[currentPage]||'学習';if(currentPage==='library')v.innerHTML=libraryPage();if(currentPage==='newset')v.innerHTML=newSetPage();if(currentPage==='templates')v.innerHTML=templatesPage();if(currentPage==='study')v.innerHTML=studyPage();if(currentPage==='records')v.innerHTML=recordsPage();if(currentPage==='transfer')v.innerHTML=transferPage();if(currentPage==='trash')v.innerHTML=trashPage();if(currentPage==='settings')v.innerHTML=settingsPage();if(currentPage==='manual')v.innerHTML=manualPage();if(currentPage==='activeStudy')renderStudyQuestion()}
 function libraryPage(){
  let sets=db.sets.filter(s=>!s.deleted),cards=db.settings.view==='card';
  return head('MY LIBRARY','教材一覧','フォルダーとセットを整理して、学習を始めましょう。',`<div class="row"><button class="btn" onclick="newFolder()">＋ フォルダー</button><button class="btn primary" onclick="editSet()">＋ セット作成</button></div>`)+
@@ -70,13 +70,13 @@ function newFolder(parentId=null){modal(`<h2>フォルダー作成</h2><div clas
 function saveFolder(parent){let n=$('#folderName').value.trim();if(!n)return toast('名前を入力してください');db.folders.push({id:uid(),name:n,parentId:parent||null,created:iso()});persist();closeModal();render()}
 function renameFolder(id){let f=db.folders.find(x=>x.id===id);modal(`<h2>フォルダー名変更</h2><div class="field"><input id="folderName" value="${esc(f.name)}"></div><div class="modalfoot"><button class="btn" onclick="closeModal()">戻る</button><button class="btn primary" onclick="(()=>{f.name=$('#folderName').value.trim()||f.name;persist();closeModal();render()})()">保存</button></div>`)}
 function removeFolder(id){if(!confirm('このフォルダーを削除しますか？中のセットとサブフォルダーは未分類に移動します。'))return;let ids=[id];for(let i=0;i<ids.length;i++)db.folders.filter(f=>f.parentId===ids[i]).forEach(f=>ids.push(f.id));db.folders=db.folders.filter(f=>!ids.includes(f.id));db.sets.forEach(s=>{if(ids.includes(s.folderId))s.folderId=null});persist();render()}
-function newSetPage(){if(!editorData)beginSetEditor();return setEditorPage()}
+function newSetPage(){if(!editorData){editorData={id:null,name:'',folderId:'',tags:[],questions:[{id:uid(),prompt:'',type:'text',answer:'',choices:[],explain:'',image:'',subquestions:[]}],original:null};editorIndex=0}return setEditorPage()}
 function beginSetEditor(id=null){
  let s=id?db.sets.find(x=>x.id===id):null;
  editorData={id:s?.id||null,name:s?.name||'',folderId:s?.folderId||'',tags:[...(s?.tags||[])],questions:structuredClone(s?.questions||[]),original:s||null};
  editorData.questions.forEach(q=>{if(q.type==='flashcard'){q.type='choice';let pool=(s?.questions||[]).filter(x=>x.id!==q.id&&x.answer!==q.answer).map(x=>x.answer).filter(Boolean).sort(()=>Math.random()-.5);q.choices=[q.answer,...pool.slice(0,3)].sort(()=>Math.random()-.5)}});
  if(!editorData.questions.length)editorData.questions.push({id:uid(),prompt:'',type:'text',answer:'',choices:[],explain:'',image:'',subquestions:[]});
- editorIndex=0;currentPage='newset';render();
+ editorIndex=0;currentPage='newset';$$('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page==='newset'));render();
 }
 function editSet(id=null){beginSetEditor(id)}
 function collectEditorQuestion(){
