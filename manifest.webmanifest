@@ -1,6 +1,6 @@
 {
-  "name": "問題メイカー",
-  "short_name": "問題メイカー",
+  "name": "Studyhub",
+  "short_name": "Studyhub",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f3f5f9",
